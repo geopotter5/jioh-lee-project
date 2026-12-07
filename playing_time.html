@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>다음 시즌 출전 규모 예측 | KBO 선수 리포트</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      color: #172229;
+      background: #f3f6f5;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    a { color: inherit; }
+    .page { width: min(920px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 64px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .brand { color: #0c6b56; font-size: 13px; font-weight: 800; letter-spacing: .12em; text-decoration: none; }
+    .back-link { color: #50615d; font-size: 14px; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    .hero { padding: 56px 0 30px; }
+    .eyebrow { color: #0c8064; font-size: 12px; font-weight: 800; letter-spacing: .15em; }
+    h1 { margin: 12px 0; font-size: clamp(30px, 5vw, 46px); line-height: 1.2; }
+    .subtitle { max-width: 650px; color: #596966; line-height: 1.7; }
+    .panel, .result-card, .metrics { border: 1px solid #dfe7e4; border-radius: 18px; background: #fff; box-shadow: 0 12px 34px #233c3210; }
+    .panel { padding: 24px; }
+    label { display: block; margin-bottom: 10px; font-size: 14px; font-weight: 700; }
+    .search-row { display: flex; gap: 10px; }
+    input { min-width: 0; flex: 1; padding: 14px 15px; border: 1px solid #cbd7d3; border-radius: 10px; font: inherit; }
+    input:focus { border-color: #14866b; outline: 3px solid #14866b22; }
+    button { border: 0; border-radius: 10px; background: #0d745b; color: white; cursor: pointer; font: inherit; font-weight: 700; }
+    #predict-button { padding: 0 20px; white-space: nowrap; }
+    button:disabled { background: #a6b8b2; cursor: not-allowed; }
+    .suggestions { display: grid; gap: 6px; margin-top: 8px; }
+    .suggestion { padding: 11px 13px; background: #f0f6f3; color: #1d3830; text-align: left; }
+    .suggestion:hover { background: #e3f0eb; }
+    .message { min-height: 24px; margin: 12px 0 0; color: #5d6e69; font-size: 14px; }
+    .error { color: #a32d2d; }
+    .result-card { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-top: 20px; padding: 26px; }
+    .result-card h2 { margin: 8px 0; font-size: 26px; }
+    .result-card p { margin: 0; color: #63716e; }
+    .result-value { color: #087457; font-size: clamp(42px, 8vw, 66px); font-weight: 800; line-height: 1; white-space: nowrap; }
+    .result-value span { margin-left: 5px; color: #50615d; font-size: 16px; }
+    .metrics { margin-top: 20px; padding: 22px 24px; }
+    .metrics h2 { margin: 0 0 8px; font-size: 18px; }
+    .metrics-caption, .footnote { color: #667570; font-size: 13px; line-height: 1.6; }
+    .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 18px; }
+    .metric { padding: 14px; border-radius: 12px; background: #f3f7f5; }
+    .metric strong { display: block; margin-bottom: 6px; font-size: 21px; }
+    .metric span { color: #596966; font-size: 12px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 640px) {
+      .search-row, .result-card { align-items: stretch; flex-direction: column; }
+      #predict-button { min-height: 48px; }
+      .result-card { align-items: flex-start; }
+      .metric-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <nav class="topbar" aria-label="주요 메뉴">
+      <a class="brand" href="/">KBO PLAYER REPORT</a>
+      <a class="back-link" href="/">커리어 분석으로 돌아가기</a>
+    </nav>
+
+    <header class="hero">
+      <div class="eyebrow">NEXT-SEASON PLAYING TIME</div>
+      <h1>타자의 다음 시즌 출전 규모 예측</h1>
+      <p class="subtitle">최근 시즌과 커리어 타석 기록으로 다음 시즌 예상 타석 수를 계산합니다. 선수 이름을 검색해 최신 시즌 기록이 있는 선수를 선택하세요.</p>
+    </header>
+
+    <section class="panel" aria-label="타자 출전 규모 검색">
+      <label for="player-search">예측할 타자</label>
+      <div class="search-row">
+        <input id="player-search" type="search" autocomplete="off" placeholder="선수 이름 입력" aria-label="선수 이름">
+        <button id="predict-button" type="button" disabled>예상 타석 수 보기</button>
+      </div>
+      <div id="suggestions" class="suggestions" role="listbox" aria-label="선수 검색 결과"></div>
+      <p id="message" class="message" role="status">2025 시즌 기록이 있는 선수를 검색해 주세요.</p>
+    </section>
+
+    <section id="result" class="result-card" aria-live="polite" hidden>
+      <div>
+        <div class="eyebrow">REGRESSION FORECAST</div>
+        <h2 id="player-name"></h2>
+        <p id="baseline-note"></p>
+      </div>
+      <div id="predicted-pa" class="result-value"></div>
+    </section>
+
+    <section class="metrics" aria-label="모델 검증 결과">
+      <h2>모델 검증 결과</h2>
+      <p id="validation-caption" class="metrics-caption">시간 순서에 따라 과거 시즌으로 학습하고 다음 시즌을 검증합니다.</p>
+      <div class="metric-grid">
+        <div class="metric"><strong id="accuracy">—</strong><span>100타석 이상 판정 정확도</span></div>
+        <div class="metric"><strong id="balanced-accuracy">—</strong><span>균형 정확도</span></div>
+        <div class="metric"><strong id="mae">—</strong><span>타석 수 MAE</span></div>
+        <div class="metric"><strong id="r2">—</strong><span>타석 수 R²</span></div>
+      </div>
+      <p class="footnote">정확도는 실제 다음 시즌에 100타석 이상 기록했는지 판정한 비율입니다. 2025년은 모델 선택에 사용하지 않은 최종 검증 시즌이며, 실제 성적을 보장하지 않습니다.</p>
+    </section>
+  </main>
+
+  <script>
+    const searchInput = document.querySelector("#player-search");
+    const suggestions = document.querySelector("#suggestions");
+    const predictButton = document.querySelector("#predict-button");
+    const message = document.querySelector("#message");
+    const result = document.querySelector("#result");
+    let selectedPlayer = null;
+    let searchTimer;
+    let searchGeneration = 0;
+
+    function setMessage(text, isError = false) {
+      message.textContent = text;
+      message.classList.toggle("error", isError);
+    }
+
+    function clearSelection() {
+      selectedPlayer = null;
+      predictButton.disabled = true;
+      result.hidden = true;
+    }
+
+    function renderSuggestions(players) {
+      suggestions.replaceChildren();
+      for (const player of players) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "suggestion";
+        button.setAttribute("role", "option");
+        button.textContent = `${player.name} · ${player.first_year}–${player.last_year} · ${player.seasons}시즌`;
+        button.addEventListener("click", () => {
+          selectedPlayer = player;
+          searchInput.value = player.name;
+          suggestions.replaceChildren();
+          predictButton.disabled = false;
+          setMessage(`${player.name} 선수를 선택했습니다.`);
+        });
+        suggestions.append(button);
+      }
+    }
+
+    searchInput.addEventListener("input", () => {
+      const requestGeneration = ++searchGeneration;
+      clearSelection();
+      suggestions.replaceChildren();
+      const query = searchInput.value.trim();
+      if (query.length < 1) {
+        setMessage("선수 이름을 입력해 주세요.");
+        return;
+      }
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(async () => {
+        try {
+          const response = await fetch(`/api/players?type=hitter&q=${encodeURIComponent(query)}`);
+          const payload = await response.json();
+          if (requestGeneration !== searchGeneration) return;
+          if (!response.ok) throw new Error(payload.error || "선수 검색에 실패했습니다.");
+          renderSuggestions(payload.players);
+          setMessage(payload.players.length ? "검색 결과에서 타자를 선택하세요." : "검색 결과가 없습니다.");
+        } catch (error) {
+          setMessage(error.message, true);
+        }
+      }, 180);
+    });
+
+    predictButton.addEventListener("click", async () => {
+      if (!selectedPlayer) return;
+      predictButton.disabled = true;
+      setMessage("다음 시즌 타석 수를 계산하고 있습니다.");
+      try {
+        const response = await fetch("/api/playing-time/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ player_id: selectedPlayer.id })
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "예측에 실패했습니다.");
+        document.querySelector("#player-name").textContent = payload.player_name;
+        document.querySelector("#baseline-note").textContent =
+          `${payload.baseline_year} 시즌 기록 기준 · ${payload.model_name} 회귀 모델`;
+        const value = document.querySelector("#predicted-pa");
+        value.textContent = "";
+        value.append(document.createTextNode(payload.predicted_pa.toLocaleString()));
+        const unit = document.createElement("span");
+        unit.textContent = "타석";
+        value.append(unit);
+        result.hidden = false;
+        setMessage(`${payload.prediction_year}년 예상 타석 수입니다.`);
+      } catch (error) {
+        setMessage(error.message, true);
+      } finally {
+        predictButton.disabled = false;
+      }
+    });
+
+    async function loadModelInfo() {
+      try {
+        const response = await fetch("/api/playing-time/model-info");
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "모델 정보를 불러오지 못했습니다.");
+        const metrics = payload.holdout_metrics;
+        document.querySelector("#validation-caption").textContent =
+          `${payload.holdout_year}년 홀드아웃 검증 · 표본 ${metrics.samples}개 · ${payload.model_name}`;
+        document.querySelector("#accuracy").textContent =
+          `${(metrics.accuracy_100_pa * 100).toFixed(1)}%`;
+        document.querySelector("#balanced-accuracy").textContent =
+          `${(metrics.balanced_accuracy_100_pa * 100).toFixed(1)}%`;
+        document.querySelector("#mae").textContent = `${metrics.mae_pa.toFixed(1)} PA`;
+        document.querySelector("#r2").textContent = metrics.r2_pa.toFixed(3);
+        setMessage(`${payload.latest_data_year} 시즌 기록이 있는 타자를 검색해 주세요.`);
+      } catch (error) {
+        setMessage(error.message, true);
+      }
+    }
+
+    loadModelInfo();
+  </script>
+</body>
+</html>
