@@ -51,12 +51,20 @@
     .metric { padding: 14px; border-radius: 12px; background: #f3f7f5; }
     .metric strong { display: block; margin-bottom: 6px; font-size: 21px; }
     .metric span { color: #596966; font-size: 12px; }
+    .scenario-panel { margin-top: 20px; }
+    .scenario-panel h2 { margin: 0 0 8px; font-size: 20px; }
+    .scenario-panel > p { color: #63716e; font-size: 13px; line-height: 1.6; }
+    .scenario-result { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 18px; }
+    .scenario-stat { padding: 18px; border-radius: 12px; background: #f3f7f5; }
+    .scenario-stat span { display: block; color: #596966; font-size: 13px; }
+    .scenario-stat strong { display: block; margin-top: 6px; color: #087457; font-size: 28px; }
     [hidden] { display: none !important; }
     @media (max-width: 640px) {
       .search-row, .result-card { align-items: stretch; flex-direction: column; }
       #predict-button { min-height: 48px; }
       .result-card { align-items: flex-start; }
       .metric-grid { grid-template-columns: repeat(2, 1fr); }
+      .scenario-result { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -93,6 +101,24 @@
       <div id="predicted-pa" class="result-value"></div>
     </section>
 
+    <section id="scenario-panel" class="panel scenario-panel" aria-label="타석 수 시나리오" hidden>
+      <h2>가정한 타석 수의 홈런·타점 시나리오</h2>
+      <p>선택한 타석 수에 최근 3개 기록 시즌의 타석당 홈런·타점 비율을 적용한 참고 계산입니다. 출전 시간이 달라져도 비율이 유지된다고 가정하며, 별도의 회귀 예측이나 성적 보장은 아닙니다.</p>
+      <div class="search-row">
+        <div style="flex: 1">
+          <label for="scenario-pa">가정 타석 수 (0–750)</label>
+          <input id="scenario-pa" type="number" min="0" max="750" step="1" value="0">
+        </div>
+        <button id="scenario-button" type="button">시나리오 계산</button>
+      </div>
+      <p id="scenario-message" class="message" role="status"></p>
+      <div id="scenario-result" class="scenario-result" hidden>
+        <div class="scenario-stat"><span>예상 홈런</span><strong id="scenario-hr"></strong></div>
+        <div class="scenario-stat"><span>예상 타점</span><strong id="scenario-rbi"></strong></div>
+      </div>
+      <p id="scenario-note" class="footnote"></p>
+    </section>
+
     <section class="metrics" aria-label="모델 검증 결과">
       <h2>모델 검증 결과</h2>
       <p id="validation-caption" class="metrics-caption">시간 순서에 따라 과거 시즌으로 학습하고 다음 시즌을 검증합니다.</p>
@@ -110,6 +136,11 @@
     const searchInput = document.querySelector("#player-search");
     const suggestions = document.querySelector("#suggestions");
     const predictButton = document.querySelector("#predict-button");
+    const scenarioPanel = document.querySelector("#scenario-panel");
+    const scenarioButton = document.querySelector("#scenario-button");
+    const scenarioInput = document.querySelector("#scenario-pa");
+    const scenarioMessage = document.querySelector("#scenario-message");
+    const scenarioResult = document.querySelector("#scenario-result");
     const message = document.querySelector("#message");
     const result = document.querySelector("#result");
     let selectedPlayer = null;
@@ -125,6 +156,8 @@
       selectedPlayer = null;
       predictButton.disabled = true;
       result.hidden = true;
+      scenarioPanel.hidden = true;
+      scenarioResult.hidden = true;
     }
 
     function renderSuggestions(players) {
@@ -197,13 +230,60 @@
         unit.textContent = "타석";
         value.append(unit);
         result.hidden = false;
+        scenarioPanel.hidden = false;
+        scenarioInput.value = String(payload.predicted_pa);
         setMessage(`${payload.prediction_year}년 예상 타석 수입니다.`);
+        await calculateScenario();
       } catch (error) {
         setMessage(error.message, true);
       } finally {
         predictButton.disabled = false;
       }
     });
+
+    async function calculateScenario() {
+      if (!selectedPlayer) return;
+      const plateAppearances = Number(scenarioInput.value);
+      if (!Number.isInteger(plateAppearances) || plateAppearances < 0 || plateAppearances > 750) {
+        scenarioMessage.textContent = "0에서 750 사이의 정수 타석 수를 입력하세요.";
+        scenarioMessage.classList.add("error");
+        return;
+      }
+
+      scenarioButton.disabled = true;
+      scenarioResult.hidden = true;
+      scenarioMessage.classList.remove("error");
+      scenarioMessage.textContent = "최근 기록으로 시나리오를 계산하고 있습니다.";
+      try {
+        const response = await fetch("/api/playing-time/scenario", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            player_id: selectedPlayer.id,
+            plate_appearances: plateAppearances
+          })
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "시나리오 계산에 실패했습니다.");
+        document.querySelector("#scenario-hr").textContent =
+          payload.estimated_home_runs.toLocaleString();
+        document.querySelector("#scenario-rbi").textContent =
+          payload.estimated_rbi.toLocaleString();
+        document.querySelector("#scenario-note").textContent =
+          `최근 기록 시즌 ${payload.rate_seasons.join(", ")} · 기준 ${payload.rate_basis_pa.toLocaleString()}타석의 누적 비율`;
+        scenarioResult.hidden = false;
+        scenarioMessage.textContent =
+          `${payload.scenario_pa.toLocaleString()}타석을 가정한 참고치입니다.`;
+      } catch (error) {
+        scenarioMessage.textContent = error.message;
+        scenarioMessage.classList.add("error");
+        scenarioResult.hidden = true;
+      } finally {
+        scenarioButton.disabled = false;
+      }
+    }
+
+    scenarioButton.addEventListener("click", calculateScenario);
 
     async function loadModelInfo() {
       try {

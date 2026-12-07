@@ -8,7 +8,11 @@ from flask import Flask, jsonify, request, send_from_directory
 import joblib
 
 from prediction_model import DATA_FILES, MODEL_FILE, TARGET_YEAR, load_data, predict_player
-from playing_time_model import MODEL_FILE as PLAYING_TIME_MODEL_FILE, predict_playing_time
+from playing_time_model import (
+    MODEL_FILE as PLAYING_TIME_MODEL_FILE,
+    calculate_rate_scenario,
+    predict_playing_time,
+)
 
 
 ROOT = Path(__file__).resolve().parent
@@ -37,6 +41,14 @@ def _read_playing_time_model() -> dict[str, Any]:
             "Playing-time model is missing. Run train_playing_time_model.py first."
         )
     return joblib.load(PLAYING_TIME_MODEL_FILE)
+
+
+def _hitter_rows(player_id: str) -> list[dict[str, Any]]:
+    data = _read_dataset("hitter")
+    return [
+        row for row in data["data"]
+        if str(row.get("playerId", "")).strip() == player_id
+    ]
 
 
 @app.get("/")
@@ -143,16 +155,43 @@ def predict_playing_time_route():
     if not player_id:
         return jsonify({"error": "player_id is required"}), 400
 
-    data = _read_dataset("hitter")
-    player_rows = [
-        row for row in data["data"]
-        if str(row.get("playerId", "")).strip() == player_id
-    ]
+    player_rows = _hitter_rows(player_id)
     if not player_rows:
         return jsonify({"error": "Player not found"}), 404
 
     try:
         result = predict_playing_time(player_rows, _read_playing_time_model())
+    except FileNotFoundError as error:
+        return jsonify({"error": str(error)}), 503
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 422
+
+    result["player_name"] = str(player_rows[0][NAME_FIELD])
+    return jsonify(result)
+
+
+@app.post("/api/playing-time/scenario")
+def playing_time_scenario():
+    payload = request.get_json(silent=True) or {}
+    player_id = str(payload.get("player_id", "")).strip()
+    plate_appearances = payload.get("plate_appearances")
+    if (
+        not player_id
+        or isinstance(plate_appearances, bool)
+        or not isinstance(plate_appearances, int)
+    ):
+        return jsonify({
+            "error": "player_id and integer plate_appearances are required"
+        }), 400
+
+    player_rows = _hitter_rows(player_id)
+    if not player_rows:
+        return jsonify({"error": "Player not found"}), 404
+
+    try:
+        bundle = _read_playing_time_model()
+        result = predict_playing_time(player_rows, bundle)
+        result.update(calculate_rate_scenario(player_rows, plate_appearances))
     except FileNotFoundError as error:
         return jsonify({"error": str(error)}), 503
     except ValueError as error:

@@ -4,6 +4,7 @@ from playing_time_model import (
     PA_THRESHOLD,
     _metrics,
     build_training_samples,
+    calculate_rate_scenario,
     predict_playing_time,
 )
 
@@ -65,6 +66,25 @@ class PlayingTimeModelTests(unittest.TestCase):
                 [{"playerId": "p1", "year": 2024, "G": "10", "PA": "30"}],
                 bundle,
             )
+
+    def test_scenario_scales_recent_home_run_and_rbi_rates(self):
+        rows = [
+            {"year": 2023, "G": "30", "PA": "100", "AB": "90", "H": "20", "HR": "10", "RBI": "40"},
+            {"year": 2024, "G": "60", "PA": "200", "AB": "180", "H": "40", "HR": "30", "RBI": "80"},
+            {"year": 2025, "G": "90", "PA": "300", "AB": "270", "H": "60", "HR": "45", "RBI": "90"},
+        ]
+
+        scenario = calculate_rate_scenario(rows, 200)
+
+        self.assertEqual(scenario["rate_seasons"], [2025, 2024, 2023])
+        self.assertEqual(scenario["rate_basis_pa"], 600)
+        self.assertEqual(scenario["estimated_home_runs"], 28)
+        self.assertEqual(scenario["estimated_rbi"], 70)
+
+    def test_scenario_rejects_out_of_range_plate_appearances(self):
+        rows = [{"year": 2025, "G": "10", "PA": "30", "HR": "2", "RBI": "5"}]
+        with self.assertRaisesRegex(ValueError, "integer from 0 to 750"):
+            calculate_rate_scenario(rows, 751)
 
 
 if __name__ == "__main__":

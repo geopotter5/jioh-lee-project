@@ -72,6 +72,35 @@ class PlayingTimeApiTests(unittest.TestCase):
             0.8,
         )
 
+    def test_scenario_returns_rate_based_home_run_and_rbi_estimates(self):
+        response = self.client.post(
+            "/api/playing-time/scenario",
+            json={
+                "player_id": self.active["playerId"],
+                "plate_appearances": 200,
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        body = response.get_json()
+        self.assertEqual(body["scenario_pa"], 200)
+        self.assertGreaterEqual(len(body["rate_seasons"]), 1)
+        self.assertIn("estimated_home_runs", body)
+        self.assertIn("estimated_rbi", body)
+
+    def test_scenario_rejects_invalid_plate_appearance_values(self):
+        missing = self.client.post(
+            "/api/playing-time/scenario",
+            json={"player_id": self.active["playerId"], "plate_appearances": "200"},
+        )
+        too_large = self.client.post(
+            "/api/playing-time/scenario",
+            json={"player_id": self.active["playerId"], "plate_appearances": 751},
+        )
+
+        self.assertEqual(missing.status_code, 400)
+        self.assertEqual(too_large.status_code, 422)
+
 
 if __name__ == "__main__":
     unittest.main()

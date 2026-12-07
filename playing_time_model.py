@@ -237,3 +237,41 @@ def predict_playing_time(
         "holdout_year": model_bundle["holdout_year"],
         "holdout_metrics": model_bundle["holdout_metrics"],
     }
+
+
+def calculate_rate_scenario(
+    player_rows: list[dict[str, Any]],
+    plate_appearances: int,
+) -> dict[str, Any]:
+    if not player_rows:
+        raise ValueError("No season records found for this player.")
+    if (
+        isinstance(plate_appearances, bool)
+        or not isinstance(plate_appearances, int)
+        or not 0 <= plate_appearances <= 750
+    ):
+        raise ValueError("plate_appearances must be an integer from 0 to 750.")
+
+    rows_by_year: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for row in player_rows:
+        rows_by_year[int(row["year"])].append(row)
+    recent_years = sorted(rows_by_year, reverse=True)[:3]
+    recent_stats = _aggregate_season(
+        [row for year in recent_years for row in rows_by_year[year]],
+        "hitter",
+    )
+    recent_pa = recent_stats["PA"]
+    if recent_pa <= 0:
+        raise ValueError("The player's recent seasons contain no plate appearances.")
+
+    home_run_rate = recent_stats["HR"] / recent_pa
+    rbi_rate = recent_stats["RBI"] / recent_pa
+    return {
+        "scenario_pa": plate_appearances,
+        "rate_seasons": recent_years,
+        "rate_basis_pa": int(recent_pa),
+        "home_run_rate_per_pa": home_run_rate,
+        "rbi_rate_per_pa": rbi_rate,
+        "estimated_home_runs": int(home_run_rate * plate_appearances + 0.5),
+        "estimated_rbi": int(rbi_rate * plate_appearances + 0.5),
+    }
