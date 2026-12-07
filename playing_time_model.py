@@ -10,7 +10,7 @@ from sklearn.metrics import accuracy_score, balanced_accuracy_score, mean_absolu
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from prediction_model import _aggregate_season, build_features
+from kbo_data import _aggregate_season, build_features
 
 
 ROOT = Path(__file__).resolve().parent

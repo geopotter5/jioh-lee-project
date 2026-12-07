@@ -1,7 +1,7 @@
 import unittest
 
 from prediction_app import app
-from prediction_model import load_data
+from kbo_data import load_data
 
 
 class PlayingTimeApiTests(unittest.TestCase):
@@ -9,8 +9,14 @@ class PlayingTimeApiTests(unittest.TestCase):
     def setUpClass(cls):
         app.config.update(TESTING=True)
         cls.client = app.test_client()
+        cls.examples = {}
         rows = load_data("hitter")["data"]
         cls.active = next(row for row in rows if int(row["year"]) == 2025)
+        cls.examples["hitter"] = cls.active
+        cls.examples["pitcher"] = next(
+            row for row in load_data("pitcher")["data"]
+            if int(row["year"]) == 2025
+        )
         years_by_id = {}
         for row in rows:
             years_by_id.setdefault(row["playerId"], set()).add(int(row["year"]))
@@ -26,11 +32,46 @@ class PlayingTimeApiTests(unittest.TestCase):
         try:
             self.assertEqual(home.status_code, 200)
             self.assertIn(b"/playing-time", home.data)
+            self.assertNotIn(b"/prediction", home.data)
             self.assertEqual(page.status_code, 200)
             self.assertIn("다음 시즌 출전 규모 예측".encode(), page.data)
         finally:
             home.close()
             page.close()
+
+    def test_career_player_search_still_supports_hitters_and_pitchers(self):
+        for player_type, row in self.examples.items():
+            with self.subTest(player_type=player_type):
+                response = self.client.get(
+                    "/api/players",
+                    query_string={"type": player_type, "q": row["선수명"]},
+                )
+
+                self.assertEqual(response.status_code, 200)
+                player_ids = {
+                    player["id"]
+                    for player in response.get_json()["players"]
+                }
+                self.assertIn(row["playerId"], player_ids)
+
+    def test_career_page_data_files_remain_available(self):
+        for path in (
+            "/kbo_hitter_stats_2000_2025.json",
+            "/kbo_pitcher_stats_2000_2025.json",
+        ):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                try:
+                    self.assertEqual(response.status_code, 200)
+                    self.assertIn("data", response.get_json())
+                finally:
+                    response.close()
+
+    def test_legacy_prediction_page_and_apis_are_removed(self):
+        for path in ("/prediction", "/api/predict", "/api/model-info"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 404)
 
     def test_prediction_returns_next_year_plate_appearances(self):
         response = self.client.post(

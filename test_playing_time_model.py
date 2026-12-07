@@ -1,5 +1,6 @@
 import unittest
 
+from kbo_data import _innings_to_outs, build_features
 from playing_time_model import (
     PA_THRESHOLD,
     _metrics,
@@ -14,10 +15,32 @@ class FixedEstimator:
         self.value = value
 
     def predict(self, features):
-        return [self.value]
+        return [self.value for _ in features]
 
 
 class PlayingTimeModelTests(unittest.TestCase):
+    def test_shared_feature_builder_keeps_expected_shape_and_excludes_future_rows(self):
+        hitter_rows = [
+            {"year": 2019, "G": "80", "PA": "300", "AB": "270", "H": "70", "HR": "8", "TB": "100", "RBI": "35"},
+            {"year": 2021, "G": "90", "PA": "330", "AB": "300", "H": "80", "HR": "10", "TB": "120", "RBI": "40"},
+        ]
+        pitcher_rows = [
+            {"year": 2025, "G": "20", "IP": "12 1/3", "H": "10", "BB": "4", "SO": "15"},
+        ]
+
+        hitter_features = build_features("hitter", hitter_rows, 2019)
+        pitcher_features = build_features("pitcher", pitcher_rows, 2025)
+
+        self.assertEqual(len(hitter_features), 57)
+        self.assertEqual(hitter_features[0], 2019.0)
+        self.assertEqual(
+            hitter_features,
+            build_features("hitter", hitter_rows[:1], 2019),
+        )
+        self.assertEqual(len(pitcher_features), 77)
+        self.assertEqual(_innings_to_outs("12 1/3"), 37)
+        self.assertEqual(_innings_to_outs("1 2/3"), 5)
+
     def test_training_samples_include_zero_participation_without_future_leakage(self):
         data = {
             "data": [

@@ -3,7 +3,7 @@ from __future__ import annotations
 import joblib
 
 from playing_time_model import MODEL_FILE, train_playing_time_model
-from prediction_model import load_data
+from kbo_data import load_data
 
 
 def main() -> None:

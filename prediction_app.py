@@ -7,7 +7,7 @@ from typing import Any
 from flask import Flask, jsonify, request, send_from_directory
 import joblib
 
-from prediction_model import DATA_FILES, MODEL_FILE, TARGET_YEAR, load_data, predict_player
+from kbo_data import DATA_FILES, load_data
 from playing_time_model import (
     MODEL_FILE as PLAYING_TIME_MODEL_FILE,
     calculate_rate_scenario,
@@ -23,15 +23,6 @@ app = Flask(__name__)
 @lru_cache(maxsize=2)
 def _read_dataset(player_type: str) -> dict[str, Any]:
     return load_data(player_type)
-
-
-@lru_cache(maxsize=1)
-def _read_model() -> dict[str, Any]:
-    if not MODEL_FILE.exists():
-        raise FileNotFoundError(
-            "Prediction model is missing. Run train_2027_model.py first."
-        )
-    return joblib.load(MODEL_FILE)
 
 
 @lru_cache(maxsize=1)
@@ -59,11 +50,6 @@ def home():
 @app.get("/playing-time")
 def playing_time_page():
     return send_from_directory(ROOT, "playing_time.html")
-
-
-@app.get("/prediction")
-def prediction_page():
-    return send_from_directory(ROOT, "prediction.html")
 
 
 @app.get("/kbo_hitter_stats_2000_2025.json")
@@ -118,34 +104,6 @@ def search_players():
         reverse=True,
     )
     return jsonify({"players": results[:10]})
-
-
-@app.post("/api/predict")
-def predict():
-    payload = request.get_json(silent=True) or {}
-    player_type = payload.get("type")
-    player_id = str(payload.get("player_id", "")).strip()
-    if player_type not in DATA_FILES or not player_id:
-        return jsonify({"error": "type and player_id are required"}), 400
-
-    data = _read_dataset(player_type)
-    player_rows = [
-        row for row in data["data"]
-        if str(row.get("playerId", "")).strip() == player_id
-    ]
-    if not player_rows:
-        return jsonify({"error": "Player not found"}), 404
-
-    try:
-        bundle = _read_model()
-        result = predict_player(player_type, player_rows, bundle)
-    except FileNotFoundError as error:
-        return jsonify({"error": str(error)}), 503
-    except ValueError as error:
-        return jsonify({"error": str(error)}), 422
-
-    result["player_name"] = str(player_rows[0][NAME_FIELD])
-    return jsonify(result)
 
 
 @app.post("/api/playing-time/predict")
@@ -215,26 +173,6 @@ def playing_time_model_info():
         "holdout_year": bundle["holdout_year"],
         "holdout_metrics": bundle["holdout_metrics"],
         "pa_threshold": bundle["pa_threshold"],
-    })
-
-
-@app.get("/api/model-info")
-def model_info():
-    try:
-        bundle = _read_model()
-    except FileNotFoundError as error:
-        return jsonify({"error": str(error)}), 503
-
-    return jsonify({
-        "prediction_year": TARGET_YEAR,
-        "latest_data_year": bundle["latest_data_year"],
-        "models": {
-            player_type: {
-                "name": info["model_name"],
-                "evaluation": info["evaluation"],
-            }
-            for player_type, info in bundle["models"].items()
-        },
     })
 
 
