@@ -43,6 +43,10 @@ class PlayingTimeApiTests(unittest.TestCase):
         self.assertEqual(body["prediction_year"], 2026)
         self.assertEqual(body["baseline_year"], 2025)
         self.assertIsInstance(body["predicted_pa"], int)
+        self.assertEqual(
+            body["will_reach_pa_threshold"],
+            body["predicted_pa"] >= body["pa_threshold"],
+        )
         self.assertIn("accuracy_100_pa", body["holdout_metrics"])
 
     def test_prediction_requires_a_2025_record(self):

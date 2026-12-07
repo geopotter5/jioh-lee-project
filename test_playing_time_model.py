@@ -58,6 +58,8 @@ class PlayingTimeModelTests(unittest.TestCase):
 
         self.assertEqual(result["prediction_year"], 2026)
         self.assertEqual(result["predicted_pa"], 750)
+        self.assertEqual(result["pa_threshold"], PA_THRESHOLD)
+        self.assertTrue(result["will_reach_pa_threshold"])
         with self.assertRaisesRegex(ValueError, "requires a 2025 baseline"):
             predict_playing_time(
                 [{"playerId": "p1", "year": 2024, "G": "10", "PA": "30"}],

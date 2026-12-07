@@ -104,8 +104,9 @@ def _candidate_models() -> dict[str, Callable[[], Any]]:
 
 def _metrics(actual: list[float], predicted: list[float]) -> dict[str, Any]:
     bounded = [min(750.0, max(0.0, float(value))) for value in predicted]
+    rounded = [int(value + 0.5) for value in bounded]
     actual_qualified = [value >= PA_THRESHOLD for value in actual]
-    predicted_qualified = [value >= PA_THRESHOLD for value in bounded]
+    predicted_qualified = [value >= PA_THRESHOLD for value in rounded]
     return {
         "samples": len(actual),
         "mae_pa": float(mean_absolute_error(actual, bounded)),
@@ -225,11 +226,13 @@ def predict_playing_time(
 
     features = build_features("hitter", player_rows, latest_year)
     estimate = float(model_bundle["estimator"].predict([features])[0])
-    predicted_pa = int(round(min(750.0, max(0.0, estimate))))
+    predicted_pa = int(min(750.0, max(0.0, estimate)) + 0.5)
     return {
         "baseline_year": latest_year,
         "prediction_year": int(model_bundle["prediction_year"]),
         "predicted_pa": predicted_pa,
+        "pa_threshold": PA_THRESHOLD,
+        "will_reach_pa_threshold": predicted_pa >= PA_THRESHOLD,
         "model_name": model_bundle["model_name"],
         "holdout_year": model_bundle["holdout_year"],
         "holdout_metrics": model_bundle["holdout_metrics"],
