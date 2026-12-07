@@ -73,6 +73,21 @@
       font-size: 15px;
     }
 
+    .forecast-link {
+      display: inline-flex;
+      margin-top: 16px;
+      padding: 9px 13px;
+      border: 1px solid #cfe5db;
+      border-radius: 9px;
+      background: var(--green-soft);
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 750;
+      text-decoration: none;
+    }
+
+    .forecast-link:hover { background: #dceddf; }
+
     .search-panel {
       position: relative;
       z-index: 2;
@@ -422,6 +437,7 @@
       <div class="topline"><span class="topline-mark" aria-hidden="true">B</span> KBO PLAYER REPORT</div>
       <h1>선수의 커리어를 읽다</h1>
       <p class="subtitle">타자와 투수의 통산 기록, 플레이 유형, 기록이 닮은 선수를 확인하세요.</p>
+      <a class="forecast-link" href="/prediction">2027 예상 성적 확인 →</a>
     </header>
 
     <section class="search-panel" aria-label="선수 검색">
