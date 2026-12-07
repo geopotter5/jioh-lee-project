@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>KBO 선수 커리어 리포트</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17211f;
+      --muted: #697572;
+      --line: #e2e8e5;
+      --paper: #ffffff;
+      --canvas: #f4f6f5;
+      --green: #15745c;
+      --green-dark: #105741;
+      --green-soft: #e8f4ef;
+      --shadow: 0 16px 42px rgba(27, 47, 40, .07);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: Inter, Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+      line-height: 1.5;
+    }
+
+    button, input { font: inherit; }
+
+    .page {
+      width: min(1060px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 48px 0 64px;
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .topline-mark {
+      display: grid;
+      width: 28px;
+      height: 28px;
+      place-items: center;
+      border-radius: 9px;
+      background: var(--green);
+      color: white;
+      font-size: 15px;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      margin: 17px 0 8px;
+      font-size: clamp(30px, 5vw, 46px);
+      letter-spacing: -.055em;
+      line-height: 1.12;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .search-panel {
+      position: relative;
+      z-index: 2;
+      margin-top: 30px;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    .search-label {
+      display: block;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      gap: 4px;
+      margin-bottom: 18px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #f5f8f6;
+    }
+
+    .mode-button {
+      min-width: 76px;
+      padding: 8px 14px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .mode-button[aria-pressed="true"] {
+      background: var(--green);
+      color: white;
+      box-shadow: 0 2px 6px rgba(21, 116, 92, .18);
+    }
+
+    .search-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    #player-search {
+      width: 100%;
+      min-width: 0;
+      height: 50px;
+      padding: 0 15px;
+      border: 1px solid #d6dfdb;
+      border-radius: 10px;
+      outline: none;
+      background: #fbfcfb;
+      color: var(--ink);
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    #player-search:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(21, 116, 92, .12);
+    }
+
+    .search-button, .file-button {
+      flex: 0 0 auto;
+      min-height: 50px;
+      padding: 0 21px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--green);
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 750;
+      transition: background .15s, transform .15s;
+    }
+
+    .search-button:hover, .file-button:hover { background: var(--green-dark); }
+    .search-button:active, .file-button:active { transform: translateY(1px); }
+
+    .search-hint, .data-meta {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .suggestions {
+      position: absolute;
+      top: calc(100% - 10px);
+      right: 22px;
+      left: 22px;
+      display: none;
+      max-height: 320px;
+      overflow: auto;
+      padding: 6px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--paper);
+      box-shadow: 0 16px 32px rgba(22, 38, 32, .14);
+    }
+
+    .suggestions.is-open { display: block; }
+
+    .suggestion {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 11px 12px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .suggestion:hover, .suggestion:focus-visible { background: var(--green-soft); outline: none; }
+    .suggestion-name { font-size: 14px; font-weight: 750; }
+    .suggestion-meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+    .notice {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border: 1px solid #f0d7b6;
+      border-radius: 12px;
+      background: #fff8ee;
+      color: #70491e;
+      font-size: 13px;
+    }
+
+    .notice p { margin: 0 0 10px; }
+    .notice[hidden] { display: none; }
+    .file-button { min-height: 38px; padding: 0 13px; font-size: 12px; }
+    #data-file { display: none; }
+
+    .empty-state {
+      display: grid;
+      min-height: 260px;
+      margin-top: 22px;
+      place-items: center;
+      padding: 32px;
+      border: 1px dashed #cbd6d1;
+      border-radius: 16px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .empty-state strong {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--ink);
+      font-size: 16px;
+    }
+
+    #report { margin-top: 22px; }
+    #report[hidden], .empty-state[hidden] { display: none; }
+
+    .profile {
+      position: relative;
+      overflow: hidden;
+      padding: 28px;
+      border-radius: 16px;
+      background: #183c33;
+      color: white;
+      box-shadow: var(--shadow);
+    }
+
+    .profile::after {
+      position: absolute;
+      top: -110px;
+      right: -40px;
+      width: 300px;
+      height: 300px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 50%;
+      box-shadow: 0 0 0 34px rgba(255,255,255,.025), 0 0 0 68px rgba(255,255,255,.025);
+      content: "";
+      pointer-events: none;
+    }
+
+    .profile-kicker {
+      color: #b7d9ca;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .13em;
+    }
+
+    .profile-heading {
+      display: flex;
+      position: relative;
+      z-index: 1;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      margin-top: 9px;
+    }
+
+    .player-name {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 38px);
+      letter-spacing: -.05em;
+      line-height: 1.2;
+    }
+
+    .career-meta {
+      margin: 8px 0 0;
+      color: #cfddd8;
+      font-size: 13px;
+    }
+
+    .type-badge {
+      flex: 0 0 auto;
+      padding: 8px 12px;
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 999px;
+      background: rgba(255,255,255,.1);
+      color: white;
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .type-description {
+      position: relative;
+      z-index: 1;
+      max-width: 680px;
+      margin: 22px 0 0;
+      color: #e3eeea;
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .stat-card, .section-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--paper);
+    }
+
+    .stat-card { padding: 17px 18px; }
+    .stat-label { color: var(--muted); font-size: 12px; }
+    .stat-value { display: block; margin-top: 4px; font-size: 24px; font-weight: 800; letter-spacing: -.04em; }
+    .stat-sub { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+
+    .section-card { margin-top: 14px; padding: 21px; }
+
+    .section-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 13px;
+    }
+
+    h2 { margin: 0; font-size: 17px; letter-spacing: -.035em; }
+    .section-note { color: var(--muted); font-size: 11px; }
+
+    .similar-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .similar-card {
+      min-width: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #fbfcfb;
+    }
+
+    .similar-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .similar-name { overflow: hidden; font-size: 15px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+    .similar-years { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .similar-score { color: var(--green); font-size: 11px; font-weight: 800; white-space: nowrap; }
+    .similar-stats { display: flex; gap: 11px; margin-top: 13px; color: #47534f; font-size: 11px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+    th, td { padding: 10px 9px; border-bottom: 1px solid #edf0ee; text-align: right; font-size: 12px; }
+    th { color: var(--muted); font-size: 10px; font-weight: 700; }
+    th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+    tbody tr:last-child td { border-bottom: 0; }
+    td:first-child { font-weight: 750; }
+
+    .method-note {
+      margin: 13px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.65;
+    }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 22px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    footer a { color: var(--green); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 700px) {
+      .page { width: min(100% - 28px, 560px); padding-top: 30px; }
+      .search-panel { padding: 17px; }
+      .suggestions { right: 17px; left: 17px; }
+      .profile { padding: 22px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .stat-card { padding: 14px; }
+      .stat-value { font-size: 21px; }
+      .similar-grid { grid-template-columns: 1fr; }
+      .section-card { padding: 17px 14px; }
+      footer { flex-direction: column; }
+    }
+
+    @media (max-width: 420px) {
+      .search-row { flex-direction: column; }
+      .search-button { width: 100%; }
+      .profile-heading { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="topline"><span class="topline-mark" aria-hidden="true">B</span> KBO PLAYER REPORT</div>
+      <h1>선수의 커리어를 읽다</h1>
+      <p class="subtitle">타자와 투수의 통산 기록, 플레이 유형, 기록이 닮은 선수를 확인하세요.</p>
+    </header>
+
+    <section class="search-panel" aria-label="선수 검색">
+      <div class="mode-switch" role="group" aria-label="선수 포지션 선택">
+        <button class="mode-button" type="button" data-type="hitter" aria-pressed="true">타자</button>
+        <button class="mode-button" type="button" data-type="pitcher" aria-pressed="false">투수</button>
+      </div>
+      <label class="search-label" for="player-search">어떤 선수를 찾으시나요?</label>
+      <div class="search-row">
+        <input id="player-search" type="search" autocomplete="off" placeholder="예: 이승엽, 김현수" aria-label="선수 이름">
+        <button class="search-button" id="search-button" type="button">선수 분석</button>
+      </div>
+      <p class="search-hint" id="search-hint">선수 이름을 입력하면 검색 결과가 표시됩니다.</p>
+      <div class="suggestions" id="suggestions" role="listbox" aria-label="선수 검색 결과"></div>
+      <div class="notice" id="load-notice" role="status" hidden>
+        <p id="load-message"></p>
+        <button class="file-button" id="choose-file" type="button">데이터 JSON 선택</button>
+        <input id="data-file" type="file" accept=".json,application/json">
+      </div>
+    </section>
+
+    <section class="empty-state" id="empty-state">
+      <div>
+        <strong>타자 또는 투수를 선택해 이름을 검색하세요.</strong>
+        커리어 요약과 기록 특성에 맞는 유사 선수를 보여드립니다.
+      </div>
+    </section>
+
+    <section id="report" hidden aria-live="polite"></section>
+
+    <footer>
+      <span id="data-meta">KBO 정규시즌 기록 · 2000–2025</span>
+      <span>유사도는 제공된 기록을 바탕으로 한 참고 지표입니다.</span>
+    </footer>
+  </main>
+
+  <script>
+    "use strict";
+
+    const searchInput = document.querySelector("#player-search");
+    const searchButton = document.querySelector("#search-button");
+    const suggestions = document.querySelector("#suggestions");
+    const searchHint = document.querySelector("#search-hint");
+    const report = document.querySelector("#report");
+    const emptyState = document.querySelector("#empty-state");
+    const loadNotice = document.querySelector("#load-notice");
+    const loadMessage = document.querySelector("#load-message");
+    const fileInput = document.querySelector("#data-file");
+    const modeButtons = [...document.querySelectorAll(".mode-button")];
+    const playerNameKey = "선수명";
+    const playerIdKey = "playerId";
+    const playersByType = { hitter: [], pitcher: [] };
+    const datasets = { hitter: null, pitcher: null };
+    const loadErrors = { hitter: null, pitcher: null };
+    let currentType = "hitter";
+    let players = [];
+
+    const int = (value) => {
+      const parsed = Number.parseInt(value, 10);
+      return Number.isFinite(parsed) ? parsed : 0;
+    };
+
+    const number = (value) => {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : 0;
+    };
+
+    const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      "\"": "&quot;",
+      "'": "&#39;"
+    })[character]);
+
+    const fmtInt = (value) => Math.round(value).toLocaleString("ko-KR");
+    const fmtRate = (value) => value.toFixed(3);
+    const fmtPercent = (value) => `${(value * 100).toFixed(1)}%`;
+
+    function aggregateHitter(rows) {
+      const totals = { G: 0, PA: 0, AB: 0, R: 0, H: 0, doubles: 0, triples: 0, HR: 0, TB: 0, RBI: 0 };
+      const teams = new Map();
+      const seasons = [...rows].sort((a, b) => Number(a.year) - Number(b.year));
+
+      for (const row of seasons) {
+        totals.G += int(row.G);
+        totals.PA += int(row.PA);
+        totals.AB += int(row.AB);
+        totals.R += int(row.R);
+        totals.H += int(row.H);
+        totals.doubles += int(row["2B"]);
+        totals.triples += int(row["3B"]);
+        totals.HR += int(row.HR);
+        totals.TB += int(row.TB);
+        totals.RBI += int(row.RBI);
+
+        const team = row.teamName || row["팀명"] || "";
+        if (team) teams.set(team, (teams.get(team) || 0) + int(row.PA));
+      }
+
+      totals.AVG = totals.AB ? totals.H / totals.AB : 0;
+      totals.SLG = totals.AB ? totals.TB / totals.AB : 0;
+      totals.HRRate = totals.PA ? totals.HR / totals.PA : 0;
+      totals.years = seasons.map((row) => Number(row.year)).filter(Number.isFinite);
+      totals.seasons = new Set(totals.years).size;
+      totals.teams = [...teams.keys()];
+      totals.lastTeam = seasons.length ? (seasons[seasons.length - 1].teamName || seasons[seasons.length - 1]["팀명"] || "") : "";
+      totals.seasonRows = seasons;
+      return totals;
+    }
+
+    function inningOuts(value) {
+      const text = String(value || "").trim();
+      const fraction = text.match(/^(?:(\d+)\s+)?([12])\/3$/);
+      if (fraction) return int(fraction[1]) * 3 + int(fraction[2]);
+      const wholeInnings = Number(text);
+      return Number.isInteger(wholeInnings) && wholeInnings >= 0 ? wholeInnings * 3 : 0;
+    }
+
+    function formatInnings(outs) {
+      const whole = Math.floor(outs / 3);
+      const remainder = outs % 3;
+      return remainder ? `${fmtInt(whole)} ${remainder}/3` : fmtInt(whole);
+    }
+
+    function aggregatePitcher(rows) {
+      const totals = { G: 0, W: 0, L: 0, SV: 0, HLD: 0, outs: 0, H: 0, HR: 0, BB: 0, HBP: 0, SO: 0, R: 0, ER: 0 };
+      const teams = new Map();
+      const seasons = [...rows].sort((a, b) => Number(a.year) - Number(b.year));
+
+      for (const row of seasons) {
+        for (const field of ["G", "W", "L", "SV", "HLD", "H", "HR", "BB", "HBP", "SO", "R", "ER"]) {
+          totals[field] += int(row[field]);
+        }
+        totals.outs += inningOuts(row.IP);
+        const team = row.teamName || row["팀명"] || "";
+        if (team) teams.set(team, (teams.get(team) || 0) + inningOuts(row.IP));
+      }
+
+      totals.IP = totals.outs / 3;
+      totals.ERA = totals.outs ? totals.ER * 27 / totals.outs : 0;
+      totals.WHIP = totals.outs ? (totals.H + totals.BB) * 3 / totals.outs : 0;
+      totals.K9 = totals.outs ? totals.SO * 27 / totals.outs : 0;
+      totals.BB9 = totals.outs ? totals.BB * 27 / totals.outs : 0;
+      totals.HR9 = totals.outs ? totals.HR * 27 / totals.outs : 0;
+      totals.SVHLD = totals.SV + totals.HLD;
+      totals.years = seasons.map((row) => Number(row.year)).filter(Number.isFinite);
+      totals.seasons = new Set(totals.years).size;
+      totals.teams = [...teams.keys()];
+      totals.lastTeam = seasons.length ? (seasons[seasons.length - 1].teamName || seasons[seasons.length - 1]["팀명"] || "") : "";
+      totals.seasonRows = seasons;
+      return totals;
+    }
+
+    function aggregate(rows, type) {
+      return type === "pitcher" ? aggregatePitcher(rows) : aggregateHitter(rows);
+    }
+
+    function loadPlayers(data, type) {
+      if (!data || !Array.isArray(data.data)) {
+        throw new Error("선택한 파일에 선수 기록 목록(data)이 없습니다.");
+      }
+
+      const expectedField = type === "pitcher" ? "IP" : "AB";
+      if (!data.data.some((row) => Object.prototype.hasOwnProperty.call(row, expectedField))) {
+        throw new Error(type === "pitcher" ? "투수 기록 JSON을 선택해 주세요." : "타자 기록 JSON을 선택해 주세요.");
+      }
+
+      const grouped = new Map();
+      for (const row of data.data) {
+        const id = String(row[playerIdKey] || "").trim();
+        const name = String(row[playerNameKey] || "").trim();
+        if (!id || !name || !Number.isFinite(Number(row.year))) continue;
+        if (!grouped.has(id)) grouped.set(id, { id, name, rows: [] });
+        grouped.get(id).rows.push(row);
+      }
+
+      const loadedPlayers = [...grouped.values()].map((player) => ({
+        ...player,
+        career: aggregate(player.rows, type)
+      }));
+      if (loadedPlayers.length === 0) throw new Error("분석할 수 있는 선수 기록을 찾지 못했습니다.");
+
+      playersByType[type] = loadedPlayers;
+      datasets[type] = data;
+      loadErrors[type] = null;
+      if (currentType === type) {
+        players = loadedPlayers;
+        searchInput.disabled = false;
+        searchButton.disabled = false;
+        loadNotice.hidden = true;
+        searchHint.textContent = `${fmtInt(players.length)}명의 ${type === "hitter" ? "타자" : "투수"} 중 검색할 수 있습니다.`;
+      }
+      updateDataMeta();
+    }
+
+    function updateDataMeta() {
+      const data = datasets[currentType];
+      if (!data) return;
+      const label = currentType === "hitter" ? "타자" : "투수";
+      const years = data.metadata && data.metadata.description
+        ? data.metadata.description.match(/\d{4}\s*[-–]\s*\d{4}/)
+        : null;
+      document.querySelector("#data-meta").textContent =
+        `KBO 정규시즌 ${label} · ${fmtInt(players.length)}명 · ${fmtInt(data.data.length)}개 기록${years ? ` · ${years[0].replace(/\s/g, "")}` : ""}`;
+    }
+
+    function workload(career) {
+      return currentType === "pitcher"
+        ? `${formatInnings(career.outs)} IP`
+        : `${fmtInt(career.PA)} PA`;
+    }
+
+    function normalizedName(value) {
+      return value.trim().toLocaleLowerCase("ko-KR").replace(/\s+/g, "");
+    }
+
+    function matchingPlayers(query) {
+      const term = normalizedName(query);
+      if (!term) return [];
+      return players
+        .filter((player) => normalizedName(player.name).includes(term))
+        .sort((a, b) => {
+          const volumeA = currentType === "pitcher" ? a.career.outs : a.career.PA;
+          const volumeB = currentType === "pitcher" ? b.career.outs : b.career.PA;
+          return volumeB - volumeA || a.name.localeCompare(b.name, "ko");
+        })
+        .slice(0, 8);
+    }
+
+    function showSuggestions(matches) {
+      suggestions.innerHTML = "";
+      if (matches.length === 0) {
+        suggestions.classList.remove("is-open");
+        return;
+      }
+
+      for (const player of matches) {
+        const firstYear = Math.min(...player.career.years);
+        const lastYear = Math.max(...player.career.years);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "suggestion";
+        button.setAttribute("role", "option");
+        button.innerHTML = `<span class="suggestion-name">${escapeHtml(player.name)}</span><span class="suggestion-meta">${firstYear}–${lastYear} · ${workload(player.career)}</span>`;
+        button.addEventListener("click", () => selectPlayer(player));
+        suggestions.append(button);
+      }
+      suggestions.classList.add("is-open");
+    }
+
+    function isReliefProfile(career) {
+      return career.G >= 20 && career.SVHLD >= Math.max(10, career.G * 0.2);
+    }
+
+    function playerFeatures(career) {
+      if (currentType === "pitcher") {
+        return [career.ERA, career.WHIP, career.K9, career.BB9, career.HR9, career.G ? career.SVHLD / career.G : 0];
+      }
+      const hits = career.H || 1;
+      return [
+        career.AVG,
+        career.SLG,
+        career.HRRate,
+        career.doubles / hits,
+        career.triples / hits,
+        career.PA ? career.RBI / career.PA : 0
+      ];
+    }
+
+    function findSimilar(selected) {
+      let eligible = currentType === "pitcher"
+        ? players.filter((player) => player.id !== selected.id && player.career.outs >= 300)
+        : players.filter((player) => player.id !== selected.id && player.career.PA >= 1000 && player.career.AB >= 500);
+      if (eligible.length === 0) return [];
+
+      if (currentType === "pitcher") {
+        const sameRole = eligible.filter((player) => isReliefProfile(player.career) === isReliefProfile(selected.career));
+        if (sameRole.length >= 3) eligible = sameRole;
+      }
+
+      const dimensions = eligible.map((player) => playerFeatures(player.career));
+      const means = dimensions[0].map((_, index) =>
+        dimensions.reduce((sum, values) => sum + values[index], 0) / dimensions.length
+      );
+      const deviations = dimensions[0].map((_, index) => {
+        const variance = dimensions.reduce((sum, values) => sum + (values[index] - means[index]) ** 2, 0) / dimensions.length;
+        return Math.sqrt(variance) || 1;
+      });
+      const weights = [1.15, 1.15, 1.0, 0.7, 0.45, 0.7];
+      const target = playerFeatures(selected.career);
+
+      return eligible.map((player) => {
+        const features = playerFeatures(player.career);
+        const squaredDistance = features.reduce((sum, value, index) => {
+          const difference = (value - target[index]) / deviations[index];
+          return sum + weights[index] * difference * difference;
+        }, 0) / weights.reduce((sum, weight) => sum + weight, 0);
+        const distance = Math.sqrt(squaredDistance);
+        return { player, score: Math.round(100 * Math.exp(-distance / 1.7)) };
+      }).sort((a, b) => {
+        const volumeA = currentType === "pitcher" ? a.player.career.outs : a.player.career.PA;
+        const volumeB = currentType === "pitcher" ? b.player.career.outs : b.player.career.PA;
+        return b.score - a.score || volumeB - volumeA;
+      }).slice(0, 3);
+    }
+
+    function classify(career) {
+      if (currentType === "pitcher") {
+        if (career.outs === 0) {
+          return {
+            title: "기록 표본 부족",
+            text: "통산 투구 이닝이 없어 투구 유형을 분류하기 어렵습니다."
+          };
+        }
+        if (isReliefProfile(career)) {
+          return {
+            title: "불펜 기여형",
+            text: `통산 ${fmtInt(career.SV)}세이브와 ${fmtInt(career.HLD)}홀드를 기록해 구원 상황에서 기여한 기록이 두드러집니다. 평균자책점 ${career.ERA.toFixed(2)}, WHIP ${career.WHIP.toFixed(2)}입니다.`
+          };
+        }
+        if (career.K9 >= 9) {
+          return {
+            title: "탈삼진형",
+            text: `9이닝당 ${career.K9.toFixed(1)}개의 삼진을 기록한 유형입니다. 통산 평균자책점은 ${career.ERA.toFixed(2)}, WHIP은 ${career.WHIP.toFixed(2)}입니다.`
+          };
+        }
+        if (career.BB9 <= 2.2 && career.WHIP <= 1.25) {
+          return {
+            title: "제구 안정형",
+            text: `9이닝당 볼넷 ${career.BB9.toFixed(1)}개, WHIP ${career.WHIP.toFixed(2)}로 주자를 억제한 유형입니다.`
+          };
+        }
+        if (career.ERA <= 3.5 && career.WHIP <= 1.3) {
+          return {
+            title: "실점 억제형",
+            text: `평균자책점 ${career.ERA.toFixed(2)}와 WHIP ${career.WHIP.toFixed(2)}를 기록해 실점과 출루 허용을 낮춘 유형입니다.`
+          };
+        }
+        return {
+          title: "균형 운영형",
+          text: `통산 평균자책점 ${career.ERA.toFixed(2)}, WHIP ${career.WHIP.toFixed(2)}, 9이닝당 삼진 ${career.K9.toFixed(1)}개를 기록했습니다.`
+        };
+      }
+
+      if (career.AB === 0) {
+        return {
+          title: "기록 표본 부족",
+          text: "통산 타수가 없어 타격 유형을 분류하기 어렵습니다."
+        };
+      }
+      if (career.HRRate >= 0.045 || career.SLG >= 0.5) {
+        return {
+          title: "장타 중심형",
+          text: `통산 장타율 ${fmtRate(career.SLG)}와 타석당 홈런 ${fmtPercent(career.HRRate)}를 기록했습니다. 홈런과 장타 생산력이 두드러지는 타격 프로필입니다.`
+        };
+      }
+      if (career.AVG >= 0.29 && career.HRRate < 0.04 && career.SLG < 0.48) {
+        return {
+          title: "정교한 컨택형",
+          text: `통산 타율 ${fmtRate(career.AVG)}로 높은 안타 생산력을 보였고, 홈런보다 인플레이 안타 비중이 높은 유형입니다.`
+        };
+      }
+      if (career.AVG >= 0.27 && career.SLG >= 0.43) {
+        return {
+          title: "중장거리 밸런스형",
+          text: `타율 ${fmtRate(career.AVG)}와 장타율 ${fmtRate(career.SLG)}가 함께 뒷받침되는 유형으로, 컨택과 장타 생산력을 고르게 갖췄습니다.`
+        };
+      }
+      return {
+        title: "균형·기여형",
+        text: `통산 타율 ${fmtRate(career.AVG)}, 장타율 ${fmtRate(career.SLG)}을 기록했습니다. 제공된 타격 지표에서 한 가지 유형으로 강하게 치우치지 않는 프로필입니다.`
+      };
+    }
+
+    function renderSimilar(matches) {
+      if (matches.length === 0) {
+        const minimum = currentType === "pitcher" ? "통산 100이닝" : "통산 1,000타석";
+        return `<div class="similar-card"><span class="similar-name">비교할 선수가 없습니다.</span><div class="similar-years">${minimum} 이상인 비교 대상이 필요합니다.</div></div>`;
+      }
+
+      return matches.map(({ player, score }) => {
+        const career = player.career;
+        const firstYear = Math.min(...career.years);
+        const lastYear = Math.max(...career.years);
+        const stats = currentType === "pitcher"
+          ? `<span>ERA ${career.ERA.toFixed(2)}</span><span>WHIP ${career.WHIP.toFixed(2)}</span><span>SO ${fmtInt(career.SO)}</span>`
+          : `<span>AVG ${fmtRate(career.AVG)}</span><span>SLG ${fmtRate(career.SLG)}</span><span>HR ${fmtInt(career.HR)}</span>`;
+        return `<article class="similar-card">
+          <div class="similar-top">
+            <div><div class="similar-name">${escapeHtml(player.name)}</div><div class="similar-years">${firstYear}–${lastYear} · ${workload(career)}</div></div>
+            <span class="similar-score">${score}% 유사</span>
+          </div>
+          <div class="similar-stats">${stats}</div>
+        </article>`;
+      }).join("");
+    }
+
+    function renderSeasons(career) {
+      if (currentType === "pitcher") {
+        return career.seasonRows.slice().reverse().map((row) => {
+          const team = row.teamName || row["팀명"] || "—";
+          return `<tr>
+            <td>${escapeHtml(row.year)}</td><td>${escapeHtml(team)}</td><td>${fmtInt(int(row.G))}</td>
+            <td>${escapeHtml(row.IP || "0")}</td><td>${escapeHtml(row.ERA || "—")}</td>
+            <td>${escapeHtml(row.WHIP || "—")}</td><td>${fmtInt(int(row.W))}–${fmtInt(int(row.L))}</td>
+            <td>${fmtInt(int(row.SV))}/${fmtInt(int(row.HLD))}</td><td>${fmtInt(int(row.SO))}</td>
+          </tr>`;
+        }).join("");
+      }
+
+      return career.seasonRows.slice().reverse().map((row) => {
+        const team = row.teamName || row["팀명"] || "—";
+        const average = row.AVG && row.AVG !== "-" ? number(row.AVG).toFixed(3) : (int(row.AB) ? (int(row.H) / int(row.AB)).toFixed(3) : "—");
+        return `<tr>
+          <td>${escapeHtml(row.year)}</td><td>${escapeHtml(team)}</td><td>${fmtInt(int(row.G))}</td>
+          <td>${fmtInt(int(row.PA))}</td><td>${average}</td><td>${fmtInt(int(row.H))}</td>
+          <td>${fmtInt(int(row.HR))}</td><td>${fmtInt(int(row.RBI))}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderReport(player) {
+      const career = player.career;
+      const style = classify(career);
+      const similar = findSimilar(player);
+      const yearRange = career.years.length
+        ? `${Math.min(...career.years)}–${Math.max(...career.years)}`
+        : "기록 없음";
+      const teamSummary = career.teams.length ? career.teams.join(" · ") : "팀 정보 없음";
+      const isPitcher = currentType === "pitcher";
+      const typeLabel = isPitcher ? "투구" : "타격";
+      const careerSummary = isPitcher
+        ? `${fmtInt(career.W)}승 ${fmtInt(career.L)}패 · ${fmtInt(career.SV)}세이브 ${fmtInt(career.HLD)}홀드`
+        : `${fmtInt(career.PA)}타석 · ${fmtInt(career.HR)}홈런`;
+      const statCards = isPitcher
+        ? `<article class="stat-card"><span class="stat-label">평균자책점</span><strong class="stat-value">${career.ERA.toFixed(2)}</strong><span class="stat-sub">${fmtInt(career.ER)}자책점</span></article>
+          <article class="stat-card"><span class="stat-label">WHIP</span><strong class="stat-value">${career.WHIP.toFixed(2)}</strong><span class="stat-sub">이닝당 안타·볼넷</span></article>
+          <article class="stat-card"><span class="stat-label">투구 이닝</span><strong class="stat-value">${formatInnings(career.outs)}</strong><span class="stat-sub">${fmtInt(career.G)}경기 · ${fmtInt(career.W)}승 ${fmtInt(career.L)}패</span></article>
+          <article class="stat-card"><span class="stat-label">탈삼진</span><strong class="stat-value">${fmtInt(career.SO)}</strong><span class="stat-sub">9이닝당 ${career.K9.toFixed(1)}개</span></article>`
+        : `<article class="stat-card"><span class="stat-label">통산 타율</span><strong class="stat-value">${fmtRate(career.AVG)}</strong><span class="stat-sub">${fmtInt(career.H)}안타 / ${fmtInt(career.AB)}타수</span></article>
+          <article class="stat-card"><span class="stat-label">통산 장타율</span><strong class="stat-value">${fmtRate(career.SLG)}</strong><span class="stat-sub">${fmtInt(career.TB)}루타 / ${fmtInt(career.AB)}타수</span></article>
+          <article class="stat-card"><span class="stat-label">홈런</span><strong class="stat-value">${fmtInt(career.HR)}</strong><span class="stat-sub">타석당 ${fmtPercent(career.HRRate)}</span></article>
+          <article class="stat-card"><span class="stat-label">타석</span><strong class="stat-value">${fmtInt(career.PA)}</strong><span class="stat-sub">${fmtInt(career.G)}경기 · ${fmtInt(career.RBI)}타점</span></article>`;
+      const seasonHeaders = isPitcher
+        ? "<th>연도</th><th>팀</th><th>경기</th><th>이닝</th><th>ERA</th><th>WHIP</th><th>승–패</th><th>SV/HLD</th><th>삼진</th>"
+        : "<th>연도</th><th>팀</th><th>경기</th><th>타석</th><th>타율</th><th>안타</th><th>홈런</th><th>타점</th>";
+      const similarNote = isPitcher
+        ? "평균자책점, WHIP, 9이닝당 삼진·볼넷·홈런, 경기당 세이브·홀드를 비교한 참고 결과입니다. 비교 대상은 통산 100이닝 이상이며, 선발·구원 등판 구분은 데이터에 없어 세이브·홀드 기록으로만 역할을 구분합니다."
+        : "타율, 장타율, 타석당 홈런, 안타 중 2루타·3루타 비중, 타석당 타점을 비교한 참고 결과입니다. 유사도는 이 데이터 내 상대 점수이며, 선수 역할이나 주루 능력을 의미하지 않습니다.";
+
+      report.innerHTML = `
+        <section class="profile">
+          <div class="profile-kicker">CAREER PROFILE</div>
+          <div class="profile-heading">
+            <div><h2 class="player-name">${escapeHtml(player.name)}</h2><p class="career-meta">${yearRange} · ${career.seasons}시즌 · ${escapeHtml(teamSummary)} · ${careerSummary}</p></div>
+            <span class="type-badge">${style.title}</span>
+          </div>
+          <p class="type-description">${style.text}</p>
+        </section>
+
+        <section class="stats-grid" aria-label="통산 주요 기록">${statCards}</section>
+
+        <section class="section-card">
+          <div class="section-heading"><h2>${typeLabel} 기록이 닮은 선수</h2><span class="section-note">${isPitcher ? "통산 100이닝 이상" : "통산 1,000타석 이상"} · 상위 3명</span></div>
+          <div class="similar-grid">${renderSimilar(similar)}</div>
+          <p class="method-note">${similarNote}</p>
+        </section>
+
+        <section class="section-card">
+          <div class="section-heading"><h2>시즌별 기록</h2><span class="section-note">연도별 정규시즌 누적</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>${seasonHeaders}</tr></thead>
+              <tbody>${renderSeasons(career)}</tbody>
+            </table>
+          </div>
+        </section>`;
+      report.hidden = false;
+      emptyState.hidden = true;
+    }
+
+    function selectPlayer(player) {
+      searchInput.value = player.name;
+      suggestions.classList.remove("is-open");
+      searchHint.textContent = `${player.id} 선수의 통산 기록을 표시합니다.`;
+      renderReport(player);
+    }
+
+    function search() {
+      const query = searchInput.value.trim();
+      if (!query) {
+        searchHint.textContent = "선수 이름을 입력해 주세요.";
+        searchInput.focus();
+        return;
+      }
+
+      const matches = matchingPlayers(query);
+      const exact = matches.filter((player) => normalizedName(player.name) === normalizedName(query));
+      const selected = exact.length === 1 ? exact[0] : matches.length === 1 ? matches[0] : null;
+      if (selected) {
+        selectPlayer(selected);
+      } else if (matches.length > 1) {
+        showSuggestions(matches);
+        searchHint.textContent = "동명이인 또는 여러 검색 결과가 있습니다. 목록에서 선수를 선택해 주세요.";
+      } else {
+        suggestions.classList.remove("is-open");
+        searchHint.textContent = "검색 결과가 없습니다. 이름을 확인해 주세요.";
+      }
+    }
+
+    function showLoadError(type, error) {
+      loadErrors[type] = error.message || String(error);
+      if (currentType !== type) return;
+      const label = type === "hitter" ? "타자" : "투수";
+      loadMessage.textContent = `${label} 데이터를 불러오지 못했습니다 (${loadErrors[type]}). 페이지를 로컬 파일로 열었다면 아래 버튼으로 해당 데이터 JSON을 선택해 주세요.`;
+      document.querySelector("#choose-file").textContent = `${label} 데이터 JSON 선택`;
+      loadNotice.hidden = false;
+      searchInput.disabled = true;
+      searchButton.disabled = true;
+    }
+
+    function setMode(type) {
+      currentType = type;
+      players = playersByType[type];
+      modeButtons.forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.type === type));
+      });
+      searchInput.value = "";
+      searchInput.placeholder = type === "hitter" ? "예: 이승엽, 김현수" : "예: 류현진, 오승환";
+      report.hidden = true;
+      emptyState.hidden = false;
+      suggestions.classList.remove("is-open");
+      searchInput.disabled = players.length === 0;
+      searchButton.disabled = players.length === 0;
+
+      if (players.length) {
+        loadNotice.hidden = true;
+        searchHint.textContent = `${fmtInt(players.length)}명의 ${type === "hitter" ? "타자" : "투수"} 중 검색할 수 있습니다.`;
+        updateDataMeta();
+      } else if (loadErrors[type]) {
+        showLoadError(type, new Error(loadErrors[type]));
+      } else {
+        loadNotice.hidden = true;
+        searchHint.textContent = `${type === "hitter" ? "타자" : "투수"} 데이터를 불러오는 중입니다.`;
+      }
+    }
+
+    searchInput.addEventListener("input", () => {
+      report.hidden = true;
+      emptyState.hidden = false;
+      const query = searchInput.value.trim();
+      const matches = matchingPlayers(query);
+      searchHint.textContent = !query
+        ? "선수 이름을 입력하면 검색 결과가 표시됩니다."
+        : matches.length
+          ? "검색 결과에서 선수를 선택하거나 분석 버튼을 누르세요."
+          : "일치하는 선수가 없습니다. 이름을 확인해 주세요.";
+      showSuggestions(matches);
+    });
+    searchInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") search();
+      if (event.key === "Escape") suggestions.classList.remove("is-open");
+    });
+    searchButton.addEventListener("click", search);
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest(".search-panel")) suggestions.classList.remove("is-open");
+    });
+    modeButtons.forEach((button) => button.addEventListener("click", () => setMode(button.dataset.type)));
+    document.querySelector("#choose-file").addEventListener("click", () => {
+      fileInput.dataset.type = currentType;
+      fileInput.click();
+    });
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const type = fileInput.dataset.type || currentType;
+      fileInput.value = "";
+      try {
+        loadPlayers(JSON.parse(await file.text()), type);
+      } catch (error) {
+        showLoadError(type, error);
+      }
+    });
+
+    function fetchData(type, path) {
+      fetch(path)
+        .then((response) => {
+          if (!response.ok) throw new Error(`데이터 요청 실패 (${response.status})`);
+          return response.json();
+        })
+        .then((data) => loadPlayers(data, type))
+        .catch((error) => showLoadError(type, error));
+    }
+
+    setMode("hitter");
+    fetchData("hitter", "./kbo_hitter_stats_2000_2025.json");
+    fetchData("pitcher", "./kbo_pitcher_stats_2000_2025.json");
+  </script>
+</body>
+</html>
